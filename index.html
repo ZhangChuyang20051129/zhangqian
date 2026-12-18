@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>凿空西域 · 张骞出使史料交互查询</title>
+<style>
+:root{--bg:#f5f1e6;--card:#fffdf7;--ink:#2c2a26;--muted:#7a6f5d;--accent:#9a3324;--line:#e2dccd;--gold:#b8955a;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"Songti SC","SimSun",serif;background:var(--bg);color:var(--ink);padding:24px 14px 60px;}
+.wrap{max-width:1100px;margin:0 auto;}
+header{text-align:center;margin-bottom:22px;}
+h1{font-size:34px;letter-spacing:10px;color:var(--accent);}
+.sub{color:var(--muted);font-size:14px;margin-top:6px;letter-spacing:2px;}
+.tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:18px 0 6px;}
+.tab{border:1px solid var(--line);background:var(--card);padding:9px 18px;border-radius:20px;cursor:pointer;font-size:15px;letter-spacing:2px;transition:.2s;}
+.tab:hover{border-color:var(--gold);}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.searchbar{display:flex;gap:8px;justify-content:center;margin:12px 0 20px;}
+.searchbar input{width:min(460px,90%);padding:9px 14px;border:1px solid var(--line);border-radius:20px;font-size:14px;background:var(--card);font-family:inherit;outline:none;}
+.searchbar input:focus{border-color:var(--gold);}
+.panel{display:none;}
+.panel.show{display:block;animation:fade .3s;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+table{width:100%;border-collapse:collapse;background:var(--card);font-size:14px;box-shadow:0 1px 5px rgba(0,0,0,.08);border-radius:8px;overflow:hidden;}
+th{background:var(--accent);color:#fff;padding:10px;font-weight:600;letter-spacing:1px;text-align:left;}
+td{border-top:1px solid var(--line);padding:9px 11px;vertical-align:top;line-height:1.75;}
+tr:nth-child(even) td{background:#faf6ec;}
+tr:hover td{background:#f3ecdb;}
+td.k{white-space:nowrap;font-weight:700;color:var(--accent);}
+.src{color:#8a8375;font-size:12px;}
+.hidden{display:none!important;}
+.noresult{text-align:center;color:var(--muted);padding:30px;display:none;}
+/* map */
+.mapbox{background:var(--card);border-radius:10px;box-shadow:0 1px 5px rgba(0,0,0,.08);padding:14px;}
+svg.map{width:100%;height:auto;display:block;}
+.city{cursor:pointer;}
+.city circle{fill:var(--accent);transition:.2s;}
+.city:hover circle{fill:var(--gold);}
+.city text{font-size:13px;fill:var(--ink);font-family:"Songti SC","SimSun",serif;}
+.city.active circle{fill:#c2542f;}
+#tip{position:fixed;pointer-events:none;background:#2c2a26;color:#f5f1e6;padding:8px 12px;border-radius:6px;font-size:13px;line-height:1.6;max-width:280px;opacity:0;transition:.15s;z-index:9;}
+/* timeline */
+.tl{position:relative;margin-left:16px;padding-left:26px;border-left:3px solid var(--gold);}
+.tl-item{margin-bottom:20px;position:relative;cursor:pointer;}
+.tl-item::before{content:"";position:absolute;left:-35px;top:6px;width:13px;height:13px;border-radius:50%;background:var(--accent);border:3px solid var(--bg);}
+.tl-item:hover::before{background:var(--gold);}
+.tl-year{font-weight:700;color:var(--accent);letter-spacing:1px;}
+.tl-title{font-size:16px;margin:2px 0;}
+.tl-detail{display:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-top:6px;font-size:14px;line-height:1.9;}
+.tl-item.open .tl-detail{display:block;}
+.tl-detail .src{display:block;margin-top:4px;}
+.tl-detail em{color:var(--accent);font-style:normal;background:#f6ecd9;padding:0 3px;border-radius:3px;}
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.card:hover{transform:translateY(-3px);box-shadow:0 4px 12px rgba(0,0,0,.12);border-color:var(--gold);}
+.card h3{color:var(--accent);font-size:17px;letter-spacing:2px;}
+.card .tag{display:inline-block;font-size:11px;color:#fff;background:var(--gold);border-radius:10px;padding:2px 10px;margin:6px 0;}
+.card p{font-size:13px;color:var(--muted);line-height:1.7;}
+.card .more{display:none;font-size:13px;line-height:1.8;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;}
+.card.open .more{display:block;}
+/* quotes */
+.quote{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:0 10px 10px 0;padding:14px 18px;margin-bottom:14px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.quote:hover{border-left-color:var(--accent);}
+.quote .zh{font-size:15px;line-height:2;}
+.quote .zh b{color:var(--accent);}
+.quote .trans{display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;color:var(--muted);line-height:1.9;}
+.quote.open .trans{display:block;}
+.quote .src{display:block;margin-top:6px;}
+.legend{font-size:13px;color:var(--muted);text-align:center;margin-top:10px;}
+@media(max-width:640px){h1{font-size:26px;letter-spacing:5px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>凿空西域</h1>
+<div class="sub">张骞出使史料交互查询 —— 依据《史记·大宛列传》《汉书·西域传》《汉书·张骞李广利传》</div>
+</header>
+
+<div class="tabs">
+<div class="tab active" data-p="p-map">行程地图</div>
+<div class="tab" data-p="p-place">地名国志</div>
+<div class="tab" data-p="p-event">事件系年</div>
+<div class="tab" data-p="p-li">里程道里</div>
+<div class="tab" data-p="p-good">物产西来</div>
+<div class="tab" data-p="p-envoy">使节往来</div>
+<div class="tab" data-p="p-people">人物志</div>
+<div class="tab" data-p="p-quote">原文选读</div>
+<div class="tab" data-p="p-game">出使历险</div>
+<div class="tab" data-p="p-quiz">史海答题</div>
+</div>
+<div class="searchbar"><input id="kw" placeholder="🔍 输入关键词筛选当前页（如：大宛、汗血马、六千里）…"></div>
+
+<!-- 地图 -->
+<div class="panel show" id="p-map">
+<div class="mapbox">
+<svg class="map" viewBox="0 0 900 480">
+<defs><marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#b8955a"/></marker></defs>
+<path d="M300,330 Q420,300 560,320 Q700,330 830,300" fill="none" stroke="#cbbf9e" stroke-width="14" stroke-linecap="round" opacity=".45"/>
+<text x="470" y="345" font-size="12" fill="#a3977c">南山（昆仑）</text>
+<path d="M300,180 Q440,150 600,165 Q740,170 850,140" fill="none" stroke="#cbbf9e" stroke-width="14" stroke-linecap="round" opacity=".45"/>
+<text x="470" y="140" font-size="12" fill="#a3977c">北山（天山）</text>
+<path d="M840,250 Q700,260 560,255 Q440,250 330,265" fill="none" stroke="#8fb0c4" stroke-width="4" opacity=".7"/>
+<text x="600" y="245" font-size="12" fill="#8fb0c4">妫水</text>
+<path d="M470,330 Q460,290 455,255" fill="none" stroke="#8fb0c4" stroke-width="3" opacity=".7"/>
+<path d="M105,300 Q180,270 240,245 Q320,215 390,225 Q460,235 520,205 Q580,180 660,185 Q740,190 800,175" fill="none" stroke="#9a3324" stroke-width="3" stroke-dasharray="8 5" marker-end="url(#arw)"/>
+<path d="M105,300 Q220,320 360,310 Q520,300 640,285 Q720,275 800,265" fill="none" stroke="#b8955a" stroke-width="3" stroke-dasharray="2 6" marker-end="url(#arw)"/>
+<g font-size="13" font-family="Songti SC,SimSun,serif">
+<text x="120" y="262" fill="#9a3324">一使（约前138–126）</text>
+<text x="300" y="345" fill="#b8955a">二使（前119–115）</text>
+</g>
+<g class="city" data-name="长安" data-info="汉都。张骞两次均自长安出发。"><circle cx="105" cy="300" r="6"/><text x="88" y="322">长安</text></g>
+<g class="city" data-name="楼兰（鄯善）" data-info="去长安六千一百里。当西域孔道，多玉、葭苇、柽柳、胡桐、白草，多橐它。"><circle cx="215" cy="272" r="5"/><text x="192" y="294">楼兰</text></g>
+<g class="city" data-name="于阗" data-info="去长安九千六百七十里。多玉石，西河分流东注盐泽。"><circle cx="330" cy="285" r="5"/><text x="316" y="307">于阗</text></g>
+<g class="city" data-name="疏勒" data-info="北道西端，逾葱岭则出大宛、康居。"><circle cx="420" cy="262" r="5"/><text x="406" y="284">疏勒</text></g>
+<g class="city" data-name="大宛" data-info="去汉可万里。有城郭，稻麦葡萄酒；多善马，汗血马藏于贰师城。"><circle cx="520" cy="205" r="6"/><text x="500" y="197">大宛</text></g>
+<g class="city" data-name="乌孙" data-info="大宛东北可二千里。行国控弦数万，国多马，富人至四五千匹。二使所联之国。"><circle cx="555" cy="150" r="5"/><text x="540" y="143">乌孙</text></g>
+<g class="city" data-name="康居" data-info="大宛西北可二千里。控弦八九万，行国。"><circle cx="610" cy="185" r="5"/><text x="596" y="178">康居</text></g>
+<g class="city" data-name="大月氏" data-info="大宛西二三千里，居妫水北，治监氏城。原居敦煌祁连间，为匈奴所破西迁。首使目标，不得要领。"><circle cx="660" cy="185" r="6"/><text x="640" y="173">大月氏</text></g>
+<g class="city" data-name="大夏" data-info="大宛西南二千余里，妫水南。土著有城郭，兵弱善贾。骞于此见邛竹杖、蜀布。"><circle cx="680" cy="255" r="6"/><text x="662" y="278">大夏</text></g>
+<g class="city" data-name="安息" data-info="大月氏西数千里。大小数百城，以银为钱。献大鸟卵与黎轩善眩人。"><circle cx="770" cy="205" r="6"/><text x="752" y="197">安息</text></g>
+<g class="city" data-name="条支" data-info="安息西数千里，临西海。有大鸟，卵如瓮。"><circle cx="830" cy="255" r="5"/><text x="815" y="277">条支</text></g>
+<g class="city" data-name="身毒" data-info="大夏东南数千里。卑湿暑热，乘象以战。可由蜀经滇越道相通。"><circle cx="620" cy="360" r="5"/><text x="600" y="382">身毒</text></g>
+</svg>
+<div class="legend">● 点击地图节点查看该国史料 · 红虚线=首使路线，金点线=二使路线（位置为示意，非今地实测）</div>
+</div>
+</div>
+
+<!-- 地名 -->
+<div class="panel" id="p-place">
+<table id="t-place">
+<tr><th style="width:110px">国名</th><th style="width:200px">方位·里程</th><th>风土·物产·概况</th><th style="width:150px">出处</th></tr>
+<tr><td class="k">大宛</td><td>去汉可万里</td><td>耕田稻麦，有葡萄酒；多善马，汗血马（其先天马子也）；筑城郭屋室；"有城郭屋室，其属邑大小七十余城"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">大月氏</td><td>大宛西二三千里，妫水北；治监氏城</td><td>本行国，控弦一二十万；原居敦煌祁连间，为匈奴所破西迁；既臣大夏而居，地肥饶，少寇，志安乐——故骞"竟不能得月氏要领"</td><td class="src">《史记》《汉书·张骞传》</td></tr>
+<tr><td class="k">大夏</td><td>大宛西南二千余里，妫水南</td><td>土著有城郭，无大君长，往往城邑置小长，兵弱畏战，善贾市；出邛竹杖、蜀布（购自身毒）</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">康居</td><td>大宛西北可二千里</td><td>控弦八九万，行国，与月氏大同俗；"羁事匈奴"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">乌孙</td><td>大宛东北可二千里</td><td>"不田作种树，随畜逐水草，与匈奴同俗。国多马，富人至四五千匹"；昆莫猎骄靡年老，国小，"乃大恐"，遣使献马、愿聘汉公主</td><td class="src">《史记·大宛列传》/《汉书·西域传》</td></tr>
+<tr><td class="k">安息</td><td>大月氏西可数千里</td><td>土著耕田稻麦葡萄酒；"城邑如大宛，其属大小数百城，地方数千里，最为大国"；以银为钱，钱如其王面，"画革旁行以为书记"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">条支</td><td>安息西数千里，临西海</td><td>暑湿，耕田稻；有大鸟（鸵鸟），卵如瓮；人众甚多，往往有小君长；"海水曲环其南及东北三面路绝，唯西北隅通陆道"</td><td class="src">《史记》/《汉书·西域传》</td></tr>
+<tr><td class="k">身毒</td><td>大夏东南可数千里</td><td>土著，卑湿暑热，其民乘象以战，临大河；市贾用；"其人乘象以战，其国临大水"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">大秦（犁靬）</td><td>西与大海接</td><td>《史记》作"黎轩"，献善眩人；《汉书》专条："土多金银奇宝，有夜光璧、明月珠、骇鸡犀、珊瑚、虎魄、琉璃"</td><td class="src">《史记》/《汉书·西域传》</td></tr>
+<tr><td class="k">楼兰/鄯善</td><td>去阳关千六百里，去长安六千一百里</td><td>当西域孔道；"地沙卤，少田，寄田仰谷旁国；国出玉，多葭苇、柽柳、胡桐、白草"；民随畜牧逐水草，有驴马，多橐它</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">于阗</td><td>去长安九千六百七十里</td><td>多玉石；西河分流，东注盐泽；张骞二使时遣使通之</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">龟兹</td><td>去长安七千四百八十里</td><td>"能铸冶，有铅"；居北道要冲，后来与汉关系反复</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">焉耆</td><td>北道中段，近海（博斯腾湖）</td><td>"近海水多鱼"；汉书载其地记为"旁国近海"</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">车师前国</td><td>去长安八千一百五十里</td><td>"治交河城。河水分流绕城下，故号交河"；当北道门户，汉匈反复争夺</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">莎车</td><td>去长安九千九百五十里</td><td>南道大国；"有铁山，出青玉"</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">盐泽（蒲昌海）</td><td>玉门关外</td><td>"广袤三百里，其水停居，冬夏不增减"；玉门、阳关通道所经</td><td class="src">《史记》/《汉书·西域传》</td></tr>
+</table>
+<div class="noresult">未找到匹配的条目，换个关键词试试。</div>
+</div>
+
+<!-- 事件 -->
+<div class="panel" id="p-event">
+<div class="tl" id="timeline">
+<div class="tl-item" data-k="建元 首使 月氏 匈奴 招募"><div class="tl-year">建元年间（约前138）</div><div class="tl-title">张骞第一次出使</div><div class="tl-detail">武帝"募发使者"欲联大月氏夹击匈奴，骞以郎应募，与堂邑父出陇西；中途为匈奴所得，留十余岁，娶妻有子，然<em>"持汉节不失"</em>。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="tl-item" data-k="元朔 大宛 康居 大夏 逃亡"><div class="tl-year">约前129</div><div class="tl-title">亡走月氏，遍历诸国</div><div class="tl-detail">西走数十日至大宛——"闻汉饶财，欲通不得"，见骞喜，"为发导译，送至康居"，康居传致大月氏；又至大夏；月氏既臣大夏而居，志安乐，"殊无报胡之心"，骞不得要领。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="tl-item" data-k="元朔 归汉 封侯 博望 堂邑父"><div class="tl-year">元朔三年（前126）</div><div class="tl-title">归汉，拜大中大夫</div><div class="tl-detail">"并（旁）南山，欲从羌中归"，复为匈奴所得，岁余乘军臣单于死、国内乱亡归。去时百余人，唯堂邑父二人得还。骞具为天子言之：骞身所至者大宛、大月氏、大夏、康居，"而传闻其旁大国五六"，具为天子说其所有。后从卫青击匈奴，知水草处，封<em>博望侯</em>。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="tl-item" data-k="元狩 身毒 蜀 邛竹杖 四道"><div class="tl-year">元狩元年前后</div><div class="tl-title">建言通蜀·身毒道</div><div class="tl-detail">骞曰："臣在大夏时，见邛竹杖、蜀布……从东南身毒国，可数千里，得蜀贾人市。"武帝遣使"四道并出"求道，各出一二千里，为氐、筰、嶲、昆明所阻，终未通。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="tl-item" data-k="元狩 乌孙 二使 昆莫 断匈奴右臂"><div class="tl-year">元狩四年（前119）</div><div class="tl-title">第二次出使（联乌孙）</div><div class="tl-detail">匈奴远遁漠北，武帝纳骞"厚赂乌孙，招以东居故地，汉遣公主为夫人……则断匈奴右臂"之策；骞拜中郎将，将三百人，马各二匹，牛羊以万数，赍金币帛直数千巨万；多持节副使，道可通旁国。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="tl-item" data-k="元鼎 乌孙 报聘 凿空 西北国 汗血马 天马"><div class="tl-year">元鼎二年前后（前115）</div><div class="tl-title">乌孙报聘，"西北国始通于汉"</div><div class="tl-detail">乌孙昆莫遣使数十人、马数十匹报谢汉——"其后岁余，骞所遣使通大夏之属者皆颇与其人俱来，于是西北国始通于汉矣"。又"初，天子发书《易》，云'神马当从西北来'。得乌孙马好，名曰'天马'；及得大宛汗血马，益壮，更名乌孙马曰'西极'，名大宛马曰'天马'云"。骞卒后，"诸后使往者皆称博望侯，以为质于外国，外国由此信之"。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="tl-item" data-k="贰师 李广利 伐宛 汗血马 母寡"><div class="tl-year">太初年间（前104—前101）</div><div class="tl-title">贰师将军伐大宛</div><div class="tl-detail">汉使求善马，宛匿贰师城马不予。李广利两度西征，围宛四十余日，宛贵人杀王<em>毋寡</em>出降，"取其善马数十匹，中马以下牝牡三千余匹"。西域震动，"诸所过小国闻宛破，皆使其子弟从入贡献"。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="tl-item" data-k="宣帝 都护 郑吉 乌垒 神爵"><div class="tl-year">神爵二年（前60）</div><div class="tl-title">设西域都护</div><div class="tl-detail">郑吉破车师、降日逐王，"都护之立自吉始"，治乌垒城——"汉之号令班西域矣"，张骞所开之迹至此制度化。<span class="src">《汉书·西域传》《郑吉传》</span></div></div>
+</div>
+</div>
+
+<!-- 里程 -->
+<div class="panel" id="p-li">
+<table id="t-li">
+<tr><th style="width:210px">道里记载</th><th>内容</th><th style="width:160px">出处</th></tr>
+<tr><td class="k">大宛去汉</td><td>"大宛之迹……去汉可万里"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">大月氏·大夏</td><td>"大月氏在大宛西可二三千里""大夏在大宛西南二千余里"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">康居·乌孙</td><td>"康居在大宛西北可二千里""乌孙在大宛东北可二千里"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">安息·条支</td><td>"安息在大月氏西可数千里""条支在安息西数千里"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">西域南道</td><td>"从鄯善傍南山北，波（陂）河西行至莎车，为南道"；西逾葱岭则出大月氏、安息</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">西域北道</td><td>"自车师前王廷随北山，波河西行至疏勒，为北道"；西逾葱岭则出大宛、康居、奄蔡</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">诸国去长安</td><td>鄯善六千一百里、且末六千八百里、小宛三千三百五十里、精绝四千六百里、于阗九千六百七十里、莎车九千九百五十里、疏勒九千三百五十里、龟兹七千四百八十里、焉耆六千五百里、车师前国八千一百五十里、乌孙八千九百里等（另分记"去都护治所"里数）</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">都护治所</td><td>"都护治乌垒城，去阳关二千七百三十八里，与渠犁田官相近"</td><td class="src">《汉书·西域传》</td></tr>
+<tr><td class="k">首使行程</td><td>出陇西→为匈奴得，留十余岁→亡走数十日至大宛→宛送康居→康居送大月氏→至大夏→旁南山取羌中道归（复为匈奴得，岁余亡归）</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">二使行程</td><td>骞至乌孙后，"分遣副使使大宛、康居、大月氏、大夏、安息、身毒、于阗及诸旁国"</td><td class="src">《史记·大宛列传》</td></tr>
+</table>
+<div class="noresult">未找到匹配的条目。</div>
+</div>
+
+<!-- 物产 -->
+<div class="panel" id="p-good">
+<div class="cards" id="cards">
+<div class="card" data-k="大宛 汗血马 天马 贰师 西极"><h3>汗血马</h3><span class="tag">大宛</span><p>"多善马，马汗血，其先天马子也。"</p><div class="more">善马匿于贰师城。武帝得乌孙马好，名曰"天马"；及得大宛汗血马益壮，更名乌孙马曰"西极"、大宛马曰"天马"。伐宛后"取善马数十匹，中马以下牝牡三千余匹"。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="card" data-k="大宛 葡萄 苜蓿 酒 蒲陶"><h3>葡萄 · 苜蓿</h3><span class="tag">大宛</span><p>"俗嗜酒，马嗜苜蓿。"</p><div class="more">汉使取其实来，"天子始种苜蓿、蒲陶肥饶地……离宫别观旁尽种蒲陶、苜蓿极望"。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="card" data-k="安息 条支 大鸟卵 鸵鸟 善眩人 黎轩"><h3>大鸟卵 · 善眩人</h3><span class="tag">安息 · 条支</span><p>"安息……以大鸟卵及犁轩善眩人献于汉。"</p><div class="more">条支"有大鸟，卵如瓮"。善眩人即幻术艺人，为见于记载最早的西来艺人。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="card" data-k="大夏 邛竹杖 蜀布 身毒 蜀贾人"><h3>邛竹杖 · 蜀布</h3><span class="tag">大夏（转输）</span><p>"臣在大夏时，见邛竹杖、蜀布……得蜀贾人市。"</p><div class="more">问其所从来，曰"从东南身毒国"。由此建言西南通身毒之道，武帝"四道并出"而未通。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="card" data-k="于阗 玉石 玉 莎车 青玉"><h3>玉石</h3><span class="tag">于阗 · 莎车</span><p>"多玉石。"</p><div class="more">《汉书》记于阗产玉；莎车"有铁山，出青玉"。<span class="src">《汉书·西域传》</span></div></div>
+<div class="card" data-k="楼兰 葭苇 柽柳 胡桐 白草 橐它 驴马"><h3>胡桐 · 白草 · 骆驼</h3><span class="tag">楼兰</span><p>"多葭苇、柽柳、胡桐、白草……有驴马，多橐它。"</p><div class="more">民随畜牧逐水草，为塔里木绿洲物候最早的系统记载之一。<span class="src">《汉书·西域传》</span></div></div>
+<div class="card" data-k="乌孙 马 国多马 富人"><h3>良马成群</h3><span class="tag">乌孙</span><p>"国多马，富人至四五千匹。"</p><div class="more">昆莫初报聘即献马数十匹，"其使知汉广大"，终纳聘娶细君公主。<span class="src">《汉书·西域传》</span></div></div>
+<div class="card" data-k="龟兹 铸冶 铅 铁山"><h3>铸冶 · 铅</h3><span class="tag">龟兹 · 莎车</span><p>龟兹"能铸冶，有铅"；莎车"有铁山"。</p><div class="more">反映塔里木盆地已有冶铸手工业。<span class="src">《汉书·西域传》</span></div></div>
+<div class="card" data-k="大秦 珊瑚 琉璃 夜光璧 明月珠 骇鸡犀 虎魄 金银"><h3>夜光璧 · 珊瑚 · 琉璃</h3><span class="tag">大秦</span><p>"土多金银奇宝，有夜光璧、明月珠、骇鸡犀、珊瑚、虎魄、琉璃……"</p><div class="more">《汉书·西域传》大秦条，为汉人对极西之地的闻知。<span class="src">《汉书·西域传》</span></div></div>
+<div class="card" data-k="焉耆 海 鱼 渔"><h3>多鱼</h3><span class="tag">焉耆</span><p>"近海水多鱼。"</p><div class="more">焉耆近博斯腾湖，渔业为其生业之一。<span class="src">《汉书·西域传》</span></div></div>
+</div>
+<div class="noresult">未找到匹配的物产。</div>
+</div>
+
+<!-- 使节往来 -->
+<div class="panel" id="p-envoy">
+<table id="t-envoy">
+<tr><th style="width:170px">往来</th><th>史载内容</th><th style="width:160px">出处</th></tr>
+<tr><td class="k">汉使之盛</td><td>"使者相望于道，商旅不绝于途"非本书语；原文为："诸使外国一辈大者数百，少者百余人……汉率一岁中使多者十余辈，少者五六辈，远者八九岁，近者数岁而反。"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">博望侯之名</td><td>"诸后使往者皆称博望侯，以为质于外国，外国由此信之。"——后来汉使皆托博望侯之名以取信外国</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">乌孙报聘</td><td>骞至乌孙，昆莫年老国分不能专制；"乌孙发译道送骞还，使数十人，马数十匹报谢"——西域使节首次成规模入汉</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">旁国俱来</td><td>"骞所遣副使通大夏之属者皆颇与其人俱来"——大夏、安息、身毒、于阗诸国使者随汉使同至长安</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">安息来献</td><td>汉使至安息，安息令将二万骑迎于东界；"安息王令将二万骑迎于东界……发使随汉使者来观汉地，以大鸟卵及犁轩善眩人献于汉"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">宛破入贡</td><td>李广利破大宛后，"诸所过小国闻宛破，皆使其子弟从入贡献，见天子，因为质焉"</td><td class="src">《史记·大宛列传》</td></tr>
+<tr><td class="k">和亲乌孙</td><td>细君公主嫁乌孙昆莫（"乌孙公主"），后又以解忧公主续之；"公主至其国，自治宫室居，岁时一再与昆莫会"</td><td class="src">《汉书·西域传·乌孙国》</td></tr>
+<tr><td class="k">驰命走驿</td><td>"驰命走驿，不绝于时月；商胡贩客，日款于塞下"——班固总述武帝以降中西交通盛况</td><td class="src">《汉书·西域传》赞</td></tr>
+<tr><td class="k">求使成风</td><td>"自博望侯开外国道以尊贵，其后从吏卒皆争上书言外国奇怪利害，求使。"——博望侯出使成显贵之途，吏卒争相请缨；史笔亦讥其"无欲于外国则不胜滋矣"之弊</td><td class="src">《史记·大宛列传》</td></tr>
+</table>
+<div class="noresult">未找到匹配的条目。</div>
+</div>
+
+<!-- 人物志 -->
+<div class="panel" id="p-people">
+<div class="cards" id="people">
+<div class="card" data-k="张骞 汉中 成固 博望 强力 宽大"><h3>张骞</h3><span class="tag">汉中人 · 博望侯</span><p>"为人强力，宽大信人，蛮夷爱之。"</p><div class="more">汉中成固（今陕西城固）人。以郎应募，两度出使，首使十三年而返；持节不失，历大宛、康居、大月氏、大夏。元鼎三年卒。"骞所至，与蛮夷交，得其欢心"——班固称其"凿空"之功在张骞传中如实铺陈。<span class="src">《史记·大宛列传》《汉书·张骞传》</span></div></div>
+<div class="card" data-k="堂邑父 甘父 胡奴 射"><h3>堂邑父（甘父）</h3><span class="tag">胡人向导</span><p>"堂邑氏胡奴甘父，号堂邑父。"</p><div class="more">本堂邑氏胡奴，善射，"穷急射禽兽给食"。首使百余人唯骞与堂邑父二人得还，"俱亡归汉"。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="card" data-k="李广利 贰师将军 伐宛 母寡"><h3>李广利</h3><span class="tag">贰师将军</span><p>"以广利为贰师将军……期至贰师城取善马。"</p><div class="more">因目标为宛贰师城善马而得名。太初年间两度西征，首役"岁余而出敦煌六万人"，师还者十不一二；再围宛城，宛贵人斩王毋寡出降。封海西侯。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="card" data-k="郑吉 都护 乌垒 日逐王 神爵"><h3>郑吉</h3><span class="tag">首任西域都护</span><p>"吉于是中西域而立莫府，治乌垒城。"</p><div class="more">会稽人。屯田渠犁，破车师，神爵二年迎降匈奴日逐王，遂并护车师以西北道，"都护"之名自此始。<span class="src">《汉书·郑吉传》《西域传》</span></div></div>
+<div class="card" data-k="乌孙 昆莫 猎骄靡 细君 解忧 公主"><h3>乌孙昆莫猎骄靡</h3><span class="tag">乌孙王</span><p>"昆莫年老国分，不能专制。"</p><div class="more">闻汉广大而"大恐"，遂献马报聘、愿聘汉女。细君公主先嫁，作《悲愁歌》；昆莫年老欲以孙岑陬尚之，公主不听，上书，天子令"从其国俗"。<span class="src">《史记·大宛列传》《汉书·西域传》</span></div></div>
+<div class="card" data-k="大宛 王 毋寡 斩王"><h3>大宛王毋寡</h3><span class="tag">大宛王</span><p>"宛贵人共杀王毋寡，出其马，食汉军。"</p><div class="more">匿贰师城善马不予汉，终在围城中被宛贵人所杀以谢汉，汉立"素所遇汉使善者"味蔡为王。<span class="src">《史记·大宛列传》</span></div></div>
+<div class="card" data-k="汉武帝 刘彻 天马 神马 西北"><h3>汉武帝</h3><span class="tag">天子</span><p>"初，天子发书《易》，云'神马当从西北来'。"</p><div class="more">通西域之幕后决策者：募使、封侯、通西南夷、和亲乌孙、伐大宛——"山西饶财力，羌胡之边"（《汉书·西域传》赞述孝武"图制匈奴，患其兼从西国"）。<span class="src">《史记·大宛列传》《汉书·西域传》赞</span></div></div>
+</div>
+<div class="noresult">未找到匹配的人物。</div>
+</div>
+
+<!-- 原文选读 -->
+<div class="panel" id="p-quote">
+<div class="quote" data-k="凿空 博望"><div class="zh">"然<b>张骞凿空</b>，诸后使往者皆称博望侯，以为质于外国，外国由此信之。"</div><div class="trans">【大意】张骞首开通西域之路（"凿空"即开通道路），后来出使的人皆称博望侯之名，外国因此信任他们。这是"凿空"一词的出处。</div><span class="src">《史记·大宛列传》</span></div>
+<div class="quote" data-k="持汉节不失"><div class="zh">"骞与胡妻及堂邑父俱亡归汉……然骞持汉节不失。"</div><div class="trans">【大意】张骞被匈奴扣留十余年，娶妻生子，但始终保存汉朝使节之节杖，不失使命身份。</div><span class="src">《史记·大宛列传》</span></div>
+<div class="quote" data-k="强力 宽大信人 蛮夷爱之"><div class="zh">"骞为人强力，宽大信人，蛮夷爱之。"</div><div class="trans">【大意】张骞性格坚强而有毅力，宽厚而讲信用，连异族都喜爱、信任他。这是史公笔下张骞的定评。</div><span class="src">《史记·大宛列传》</span></div>
+<div class="quote" data-k="传闻其旁大国五六 具为天子说"><div class="zh">"骞身所至者大宛、大月氏、大夏、康居，而<b>传闻其旁大国五六</b>，具为天子说之。"</div><div class="trans">【大意】张骞亲历四国，另外听闻其旁还有五六个大国，一一向天子汇报。《史记》大宛传中的西域知识即由此口述整理而来。</div><span class="src">《史记·大宛列传》</span></div>
+<div class="quote" data-k="断匈奴右臂 乌孙 东居故地"><div class="zh">"诚以此时而厚赂乌孙，招以东居故地……则<b>断匈奴右臂</b>也。"</div><div class="trans">【大意】趁匈奴远遁，厚赂乌孙招其东归故地、结为兄弟之国，等于斩断匈奴的右臂。二使乌孙的战略逻辑所在。</div><span class="src">《史记·大宛列传》</span></div>
+<div class="quote" data-k="西北国始通于汉"><div class="zh">"于是<b>西北国始通于汉</b>矣。然张骞凿空……"</div><div class="trans">【大意】乌孙使者入汉、诸国随汉使俱来之后，西北诸国与汉朝正式通交——司马迁把这一刻认定为中西交通之始。</div><span class="src">《史记·大宛列传》</span></div>
+<div class="quote" data-k="神马当从西北来 天马 西极"><div class="zh">"初，天子发书《易》，云'神马当从西北来'。得乌孙马好，名曰'天马'；及得大宛汗血马，益壮，更名乌孙马曰'西极'，名大宛马曰'天马'。"</div><div class="trans">【大意】武帝占得《易》书之语"神马当从西北来"。先得乌孙良马称"天马"，后来得到更雄壮的大宛汗血马，便改称乌孙马为"西极"、大宛马为"天马"。</div><span class="src">《史记·大宛列传》</span></div>
+<div class="quote" data-k="驰命走驿 商胡贩客 日款于塞下"><div class="zh">"驰命走驿，不绝于时月；<b>商胡贩客，日款于塞下</b>。"</div><div class="trans">【大意】使者的车马络绎于途，月月不断；西域商旅天天来塞下交易。班固对武帝以降中西交往盛况的总述。</div><span class="src">《汉书·西域传》赞</span></div>
+<div class="quote" data-k="都护 汉之号令班西域"><div class="zh">"都护治乌垒城……<b>汉之号令班西域矣</b>。"</div><div class="trans">【大意】西域都护府设于乌垒城，汉朝政令从此颁行西域。张骞"凿空"的政治成果至此落定。</div><span class="src">《汉书·西域传》</span></div>
+<div class="quote" data-k="交河 车师 河水分流"><div class="zh">"车师前国，王治交河城。<b>河水分流绕城下，故号交河</b>。"</div><div class="trans">【大意】车师前国建都交河城（今吐鲁番交河故城），因河水分流环绕城下而得名——古城之名沿用至今。</div><span class="src">《汉书·西域传》</span></div>
+</div>
+
+<!-- 出使历险 -->
+<div class="panel" id="p-game">
+<div class="mapbox" id="gamebox" style="padding:20px 24px;">
+<div class="legend" style="margin-top:0;text-align:left;">跟随张骞的足迹走一遍凿空之路——每一步的两个选择，<b>一个是历史本来的走向</b>，一个或通往困境。选项皆据《史记·大宛列传》记载。</div>
+<div style="display:flex;gap:18px;align-items:center;margin:12px 0;">
+<div id="g-progress" style="flex:1;height:10px;background:#eee5cf;border-radius:5px;overflow:hidden;"><div id="g-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#9a3324,#b8955a);transition:.4s;"></div></div>
+<div id="g-score" style="font-weight:700;color:var(--accent);white-space:nowrap;">步数 0 · 合于史实 0</div>
+</div>
+<div id="g-stage" style="font-size:15px;line-height:2;"></div>
+<div id="g-choices" style="margin-top:14px;display:flex;flex-direction:column;gap:10px;"></div>
+</div>
+</div>
+
+<!-- 史海答题 -->
+<div class="panel" id="p-quiz">
+<div class="mapbox" style="padding:20px 24px;">
+<div class="legend" style="margin-top:0;text-align:left;">十道题，全部依据《史记》《汉书》原文设题。答对得一分，点题目可看解析。</div>
+<div id="quizbox" style="margin-top:12px;"></div>
+<div id="quiz-total" style="text-align:center;font-weight:700;color:var(--accent);font-size:16px;margin-top:16px;"></div>
+</div>
+</div>
+
+<div id="tip"></div>
+</div>
+
+<script>
+// tabs
+const tabs=document.querySelectorAll('.tab'),panels=document.querySelectorAll('.panel');
+tabs.forEach(t=>t.onclick=()=>{tabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');
+panels.forEach(p=>p.classList.toggle('show',p.id===t.dataset.p));});
+
+// search filter
+const input=document.getElementById('kw');
+input.addEventListener('input',()=>{
+  const q=input.value.trim();
+  const panel=document.querySelector('.panel.show');
+  panel.querySelectorAll('table tr:not(:first-child), .card, .tl-item, .quote').forEach(el=>{
+    el.classList.toggle('hidden',q&&!el.textContent.includes(q));
+  });
+  const no=panel.querySelector('.noresult');
+  if(no){let vis=0;panel.querySelectorAll('table tr:not(:first-child), .card, .tl-item, .quote').forEach(i=>{if(!i.classList.contains('hidden'))vis++});no.style.display=(vis===0)?'block':'none';}
+});
+
+// map tooltip & click
+const tip=document.getElementById('tip');
+document.querySelectorAll('.city').forEach(c=>{
+  c.addEventListener('mousemove',e=>{tip.style.opacity=1;tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';
+    tip.innerHTML='<b>'+c.dataset.name+'</b><br>'+c.dataset.info;});
+  c.addEventListener('mouseleave',()=>tip.style.opacity=0);
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('.city').forEach(x=>x.classList.remove('active'));c.classList.add('active');
+    tabs[1].click();input.value=c.dataset.name.split('（')[0];input.dispatchEvent(new Event('input'));
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+
+// accordions
+document.querySelectorAll('.tl-item,.card,.quote').forEach(el=>el.addEventListener('click',()=>el.classList.toggle('open')));
+
+/* ================= 出使历险 ================= */
+const game=[
+{id:1,t:"【出发 · 约前138年】匈奴降者言：月氏王为匈奴所杀，头骨被制成饮器，月氏遁逃而怨匈奴，然无与共击之。天子欲通大月氏，然道必经匈奴腹地，凶多吉少。此刻你身为郎官，如何应答？",
+c:[{k:"应募出使，愿为汉使持节西行",ok:1,r:"「骞以郎应募」——你随堂邑父率百余人出陇西。这一去，就是十三年。"},
+   {k:"婉拒：匈奴控弦百万，此行必死无疑",ok:0,r:"史书无此记载——正因为有人应募，才有凿空。回到起点，重新选择。"}]},
+{id:2,t:"【匈奴王庭】行至中途，为匈奴骑兵所获，送至单于庭。单于说：『月氏在吾北，汉何以得往使？吾欲使越，汉肯听我乎？』随后将你扣留，一留就是十余岁，且娶妻生子。此时你——",
+c:[{k:"娶妻生子，然始终持汉节不失",ok:1,r:"「然骞持汉节不失。」十余年后，匈奴看管渐弛，你的机会来了。"},
+   {k:"绝食明志，以死殉节",ok:0,r:"史实是：骞在匈奴留十余岁，娶妻有子，却「持汉节不失」——坚持而非死节，方有后来的凿空。"}]},
+{id:3,t:"【逃亡 · 约前129年】单于死，匈奴内乱，看管松动。逃亡的方向至关重要：月氏在极西，天山以北或绕道南山皆可。你决定——",
+c:[{k:"向西疾走数十日，奔大宛",ok:1,r:"「西走数十日至大宛。」大宛「闻汉之饶财，欲通不得」，见汉使喜出望外。"},
+   {k:"向东夺路，返回长安复命",ok:0,r:"使命未成，骞不会归。史载他「西走数十日至大宛」。"}]},
+{id:4,t:"【大宛 · 去汉可万里】宛王久闻汉之饶财，欲通不得。你献上天子所赐，并说想去大月氏。宛王如何相助？",
+c:[{k:"请宛王发导译，送经康居至大月氏",ok:1,r:"「为发导译，送至康居；康居传至大月氏。」丝绸之路的第一环，就这样被翻译与向导串联起来。"},
+   {k:"请求宛王出兵护送，直穿安息",ok:0,r:"史无此事。骞走的是经康居至大月氏的北道，安息尚在更远之西。"}]},
+{id:5,t:"【大月氏 · 妫水北】月氏王已死，其太子立为王；既臣大夏而居，此地肥饶少寇，志在安乐——早已「殊无报胡之心」。你如何完成使命？",
+c:[{k:"留岁余，反复游说，终「不得要领」",ok:1,r:"「留岁余，单于死，国内乱。骞与胡妻及堂邑父俱亡归汉。」联盟未成，但西域的见闻将改变一切。"},
+   {k:"劫持月氏太子，逼其东迁击匈奴",ok:0,r:"绝无可能——史载月氏「志安乐」，骞只得「竟不能得月氏要领」。"}]},
+{id:6,t:"【大夏 · 妫水南】在大夏的市集中，你忽然看见两样熟悉的东西：邛竹杖、蜀布。追问来历——「从东南身毒国，可数千里，得蜀贾人市。」灵光一闪，你想到了什么？",
+c:[{k:"蜀·身毒·大夏之间或有近道可通",ok:1,r:"正是！归汉后你建言：「从蜀宜径，又无寇。」武帝遂遣使「四道并出」求道，虽为氐筰昆明所阻，却开启了西南经略。"},
+   {k:"建议发兵经身毒攻打匈奴",ok:0,r:"方向反了——这条商路的意义在「通」而非「战」。"}]},
+{id:7,t:"【归途】自月氏归，你避开大宛旧路，取道——",
+c:[{k:"并（旁）南山，从羌中道东归",ok:1,r:"「并南山，欲从羌中归，复为匈奴所得。」又被扣岁余，趁军臣单于死、国内乱，方与堂邑父亡归。"},
+   {k:"原路北返，经伊犁河谷直回长安",ok:0,r:"史载骞归程「并南山」走的是昆仑北麓一线，且再度为匈奴所获。"}]},
+{id:8,t:"【归汉 · 元朔三年（前126）】出发时百余人，归来唯二人。你向天子具说大宛、大月氏、大夏、康居，及传闻其旁大国五六。天子如何嘉奖？",
+c:[{k:"拜大中大夫，堂邑父为奉使君",ok:1,r:"「拜骞大中大夫，堂邑父为奉使君。」六年后（前119），你将再度持节西行，联乌孙、发副使通诸国——「西北国始通于汉矣」，太史公谓之：凿空。",end:1},
+   {k:"封大将军，统兵远征月氏",ok:0,r:"史实是拜大中大夫；骞终其一生是使者，不是统帅。"}]}];
+let gStep=0,gScore=0;
+const gStage=document.getElementById('g-stage'),gChoices=document.getElementById('g-choices'),gBar=document.getElementById('g-bar'),gScoreEl=document.getElementById('g-score');
+function renderGame(){
+  if(gStep>=game.length){gBar.style.width='100%';gScoreEl.textContent='步数 '+game.length+' · 合于史实 '+gScore;
+    gStage.innerHTML='<div style="text-align:center;padding:18px 0;"><div style="font-size:22px;color:var(--accent);letter-spacing:4px;">✦ 凿空 ✦</div><p style="color:var(--muted);font-size:14px;">你以合于史实 '+gScore+' / '+game.length+' 步走完了十三年行程。正如太史公所记：「于是西北国始通于汉矣。」</p></div>';
+    gChoices.innerHTML='<button class="tab" style="margin:0 auto;" onclick="gStep=0;gScore=0;renderGame()">↺ 再走一遍</button>';return;}
+  const s=game[gStep];gBar.style.width=(gStep/game.length*100)+'%';gScoreEl.textContent='步数 '+gStep+' · 合于史实 '+gScore;
+  gStage.innerHTML=s.t;gChoices.innerHTML='';
+  s.c.forEach(ch=>{const b=document.createElement('button');b.className='tab';b.style.margin='0';b.style.textAlign='left';b.textContent=ch.k;
+    b.onclick=()=>{gScore+=ch.ok;gStage.innerHTML='<div style="color:'+ (ch.ok?'var(--accent)':'#8a6d3b') +';background:#faf3e3;border:1px solid var(--line);border-radius:8px;padding:12px 16px;">'+ch.r+'</div>';
+      gChoices.innerHTML='<button class="tab" style="margin:0 auto;" onclick="gStep++;renderGame()">继续 →</button>';};
+    gChoices.appendChild(b);});
+}
+renderGame();
+
+/* ================= 史海答题 ================= */
+const quiz=[
+{q:"「凿空」一词出自何处，原义是什么？",o:["《史记·大宛列传》，意为开通道路","《汉书·西域传》，意为凭空捏造","《史记·卫将军骠骑列传》，意为攻破城池"],a:0,e:"《史记·大宛列传》：「然张骞凿空，诸后使往者皆称博望侯。」裴骃《集解》引苏林曰：凿，开；空，通——即开通道路之意。"},
+{q:"张骞首使在匈奴被扣留了多久？他靠什么坚持下来？",o:["三年；装作叛汉","十余岁；持汉节不失","二十余年；娶单于之女"],a:1,e:"《史记》：「留骞十余岁，与妻，有子，然骞持汉节不失。」节杖是他使命身份的象征。"},
+{q:"首使出发百余人，十三年后生还几人？",o:["三人","十人","二人"],a:2,e:"「骞行时百余人，去十三岁，唯二人得还。」除张骞外另一人是堂邑父（胡奴甘父）。"},
+{q:"张骞在大夏看到哪两样中国物品，由此推断可经身毒通蜀？",o:["丝绸与铜镜","邛竹杖与蜀布","漆器与铁器"],a:1,e:"「臣在大夏时，见邛竹杖、蜀布……曰：『从东南身毒国，可数千里，得蜀贾人市。』"},
+{q:"张骞第二次出使（前119）的目的地与战略目标？",o:["大月氏，联兵灭匈奴","乌孙，厚赂之使其东归故地、断匈奴右臂","安息，缔结商约"],a:1,e:"骞建言「厚赂乌孙，招以东居故地……则断匈奴右臂也」。他将三百人、牛羊万数，金币帛直数千巨万。"},
+{q:"武帝最初称哪种马为「天马」，后来又改称它什么？",o:["乌孙马→西极","大宛马→西极","康居马→神马"],a:0,e:"「得乌孙马好，名曰天马；及得大宛汗血马，益壮，更名乌孙马曰西极，名大宛马曰天马。」"},
+{q:"《汉书·西域传》所载西域北道与南道分别沿哪条水系西行？",o:["北道沿北山（天山）南麓，南道沿南山（昆仑）北麓，皆「波（陂）河」西行","南北道皆沿妫水","北道沿盐泽，南道沿西海"],a:0,e:"《汉书》：「自车师前王廷随北山，波河西行至疏勒，为北道」「从鄯善傍南山北，波河西行至莎车，为南道」。"},
+{q:"首任西域都护是谁？治所在何处？",o:["郑吉，乌垒城","李广利，贰师城","常惠，赤谷城"],a:0,e:"神爵二年（前60）郑吉为都护，「治乌垒城，去阳关二千七百三十八里」，「汉之号令班西域矣」。"},
+{q:"班固《汉书·西域传》赞总述中西交往盛况用了哪一联？",o:["驰命走驿，不绝于时月；商胡贩客，日款于塞下","驼铃古道，万里同风","使者相望于道，商旅不绝于途"],a:0,e:"此语出自《汉书·西域传》赞。「使者相望于道」见于《史记·大宛列传》形容汉使往来之盛，非班固此赞。"},
+{q:"大宛王在李广利围城时的结局是？",o:["献马请降，得以善终","被宛贵人共杀，汉立亲汉者味蔡为王","突围西逃安息"],a:1,e:"「宛贵人共杀（其）王毋寡，出其马，食汉军」，后汉军立「素所遇汉使善者」名昧蔡者为宛王。"}];
+const qbox=document.getElementById('quizbox'),qTotal=document.getElementById('quiz-total');
+let qDone=new Set(),qScore=0;
+quiz.forEach((it,i)=>{
+  const d=document.createElement('div');d.style.cssText='margin-bottom:16px;';
+  d.innerHTML='<div style="font-weight:700;margin-bottom:8px;">'+(i+1)+'. '+it.q+'</div>';
+  const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-direction:column;gap:6px;';
+  it.o.forEach((o,oi)=>{const b=document.createElement('button');b.className='tab';b.style.margin='0';b.style.textAlign='left';b.style.fontSize='14px';b.textContent=String.fromCharCode(65+oi)+'. '+o;
+    b.onclick=()=>{if(qDone.has(i))return;qDone.add(i);
+      const right=(oi===it.a);
+      if(right)qScore++;else b.style.cssText+=';border-color:#a33;color:#a33;';
+      wrap.children[it.a].style.cssText=';border-color:var(--accent);background:#f6e3dd;color:var(--accent);font-weight:700;';
+      const ex=document.createElement('div');ex.style.cssText='font-size:13px;color:var(--muted);line-height:1.9;background:#faf3e3;border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-top:6px;';
+      ex.innerHTML=(right?'✓ 正确。':'✗ 误。')+it.e;d.appendChild(ex);
+      qTotal.textContent='已答 '+qDone.size+' / '+quiz.length+' 题 · 得分 '+qScore;
+    };wrap.appendChild(b);});
+  d.appendChild(wrap);qbox.appendChild(d);
+});
+</script>
+</body>
+</html>
